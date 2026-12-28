@@ -6,3 +6,5 @@ export const firebaseConfig = {
   projectId: 'ten-dice',
   appId: '1:367079799436:web:8794273d027d33717dd9a9'
 };
+// The one admin account. This is only its name; the password is set in Firebase and is never stored here.
+export const ADMIN = 'ten-dice-admin@example.com';

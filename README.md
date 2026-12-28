@@ -17,5 +17,7 @@ To go back, copy the top-level app files from the earlier "Publish Scorekeeper" 
 - `vendor/firebase-13.5.1/` Firebase web SDK, shared by both versions. Add a new folder for a new release instead of replacing it.
 - `database.rules.json` template for the Firebase rules. `LIVE_KEY` and `TEST_KEY` stand in for the private group keys.
 
+Downloads, backups and loading games need the admin account (`ADMIN` in `test/config.js`). Its password lives only in Firebase. The rules refuse games started more than 3 days ago from anyone else.
+
 This repository is public. Never commit group keys, private links, players' names or saved games.
 The test version keeps its own separate games. Saved result codes (`pentagon`, `f93`, `twin`, `fill`, `bushed`) never change.

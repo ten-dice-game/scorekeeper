@@ -1,19 +1,39 @@
 // Everything that talks to Firebase: the game log, live updates, and short codes for a TV.
 // Each game is one record holding its full state as text, plus a version number that goes up by one per save.
 // The database only accepts the next number, so two phones can never silently overwrite each other.
-import { firebaseConfig } from './config.js';
+import { firebaseConfig, ADMIN } from './config.js';
 
 const FB = new URL(/\/test\/[^/]*$/.test(new URL(import.meta.url).pathname) ? '../vendor/firebase-13.5.1/' : './vendor/firebase-13.5.1/', import.meta.url).href;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const uniq = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 const denied = e => /permission.denied/i.test(`${e && e.code} ${e && e.message}`);
 
-export async function openStore({ env, emulator }) {
+export async function openStore({ env, emulator, authEmulator }) {
   const { initializeApp } = await import(FB + 'firebase-app.js');
   const F = await import(FB + 'firebase-database.js');
-  const app = initializeApp(emulator ? { ...firebaseConfig, databaseURL: `http://127.0.0.1:${emulator}?ns=demo-ten-dice-default-rtdb` } : firebaseConfig);
+  const app = initializeApp(emulator ? { ...firebaseConfig, databaseURL: `http://127.0.0.1:${emulator}?ns=demo-ten-dice-default-rtdb` } : firebaseConfig, 'scorekeeper'); // its own name, so signing in here doesn't touch the game's sign-in
   const db = F.getDatabase(app), at = p => F.ref(db, `sk/${env}/${p}`);
+  // The sign-in code is only fetched on phones that use it.
+  let auth;
+  const loadAuth = () => auth ??= (async () => {
+    const A = await import(FB + 'firebase-auth.js');
+    const a = A.initializeAuth(app, { persistence: A.browserLocalPersistence });
+    if (authEmulator) A.connectAuthEmulator(a, `http://127.0.0.1:${authEmulator}`, { disableWarnings: true });
+    await a.authStateReady();
+    return { A, a };
+  })().catch(e => { auth = undefined; throw e; });
   return {
+    // True if this phone is still signed in from last time.
+    async isAdmin() { const { a } = await loadAuth(); return a.currentUser?.email === ADMIN; },
+    async signIn(password) {
+      const { A, a } = await loadAuth();
+      try { await A.signInWithEmailAndPassword(a, ADMIN, password); }
+      catch (e) {
+        throw new Error(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(e.code) ? 'That password isn’t right.' : /too-many/.test(e.code) ? 'Too many tries. Wait a few minutes, then try again.'
+          : /network/.test(e.code) ? 'No connection right now. Try again in a moment.' : /operation-not-allowed/.test(e.code) ? 'Admin sign-in isn’t switched on in Firebase yet.' : 'Sign-in didn’t work. Try again in a moment.');
+      }
+    },
+    async signOut() { const { A, a } = await loadAuth(); await A.signOut(a); },
     async lookupCode(code) { const s = await F.get(at(`codes/${code}`)).catch(e => { if (denied(e)) return null; throw e; }); return s && s.val() ? s.val().key : null; },
     async makeCode(key) {
       const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => LETTERS[n % LETTERS.length]).join('');
@@ -56,7 +76,7 @@ class Group {
     this.pending[game.id] = { game, tag: uniq(), base: old ? old.base : this.base[game.id] || 0, sent: old ? old.sent : [] };
     this.on.keep(); this.flush();
   }
-  record(p) { return { v: p.base + 1, by: this.device, tag: p.tag, started: String(p.game.startedAt), at: this.F.serverTimestamp(), data: JSON.stringify(p.game) }; }
+  record(p) { return { v: p.base + 1, t: new Date(p.game.startedAt).getTime() || 0, by: this.device, tag: p.tag, started: String(p.game.startedAt), at: this.F.serverTimestamp(), data: JSON.stringify(p.game) }; }
   async flush() {
     if (this.writing) return;
     const id = Object.keys(this.pending)[0];

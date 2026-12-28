@@ -105,3 +105,8 @@ dialog h2{font-size:30px;margin-bottom:14px}
 dialog button{width:100%;font-weight:600}
 dialog .note{margin:6px 0 18px}
 @media(max-width:600px){.wide thead th{font-size:17px}}
+#admin label{display:block;font-weight:600;margin-bottom:6px}
+#admin button+button{margin-top:8px}
+.files{margin-top:28px}
+.foot{margin:24px 0 0}
+.quiet{border:0;background:none;padding:0;color:var(--mute);font-size:14px;text-decoration:underline}

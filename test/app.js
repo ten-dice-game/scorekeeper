@@ -238,8 +238,8 @@ function logView() {
   let h = shareView() + '<section class="log"><h2>Game log</h2>';
   if (!logLoaded) return h + `<p class="empty">Loading logged games…</p></section>`;
   const turns = logGames.flatMap(g => Array.isArray(g.turns) ? g.turns : []);
-  const files = `<div class="tools slim">${turns.length ? '<button data-act="csv">Download for a spreadsheet</button><button data-act="backup">Download a backup</button>' : ''}<button data-act="restore">Load games from a file</button></div>${S.fileMsg ? `<p class="note" role="status">${esc(S.fileMsg)}</p>` : ''}`;
-  if (!turns.length) return h + '<p class="empty">No turns logged yet. Every turn you record is saved here with the rules version, so you can compare real odds against the simulation.</p>' + files + '</section>';
+  const files = !S.admin ? '' : `<h3 class="files">Admin</h3><div class="tools slim">${turns.length ? '<button data-act="csv">Download for a spreadsheet</button><button data-act="backup">Download a backup</button>' : ''}<button data-act="restore">Load games from a file</button></div>${S.fileMsg ? `<p class="note" role="status">${esc(S.fileMsg)}</p>` : ''}`;
+  if (!turns.length) return h + '<p class="empty">No turns logged yet. Every turn you record is saved here with the rules version, so you can compare real odds against the simulation.</p>' + files + adminLink() + '</section>';
   const done = logGames.filter(g => g.status === 'over').length, n = turns.length;
   const cnt = k => turns.filter(t => t.result === k).length;
   const rows = ['pentagon', 'f93', 'twin', 'fill', 'bushed'].map(k => [esc(RES[k].name), cnt(k)]);
@@ -250,7 +250,7 @@ function logView() {
   h += `</div></div>${playersView()}<div><h3>Recent games</h3><div class="scroll" style="margin-top:6px"><table><thead><tr><th>Started</th><th>Players</th><th>Winner</th><th>Ended by</th></tr></thead><tbody>`;
   h += logGames.slice(0, 8).map(g => { const pl = Array.isArray(g.players) ? g.players : []; const d = new Date(g.startedAt);
     return `<tr><td>${isNaN(d) ? '' : esc(d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))}</td><td>${pl.length}</td><td>${g.winner != null && pl[g.winner] != null ? esc(pl[g.winner]) : '–'}</td><td>${esc({bushed: RES.bushed.name, cap: '100 cap', rounds: '10 rounds'}[g.endReason] || (g.status === 'abandoned' ? 'Ended early' : 'In progress'))}</td></tr>`; }).join('');
-  return h + '</tbody></table></div></div></div>' + files + '</section>';
+  return h + '</tbody></table></div></div></div>' + files + adminLink() + '</section>';
 }
 // Every recorded turn counts, including turns from games that ended early. Names match whatever the capitals.
 function playersView() {
@@ -268,6 +268,7 @@ function playersView() {
   return `<div class="wide"><h3>By player</h3><div class="scroll" style="margin-top:6px"><table><thead><tr><th>Player</th><th>Games</th><th>Wins</th><th>Turns</th><th>Avg</th><th>Best</th></tr></thead><tbody>${rows.map(r =>
     `<tr><td>${esc(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td>${r.turns}</td><td>${fmt(+(r.total / r.turns).toFixed(1))}</td><td>${fmt(r.best)}</td></tr>`).join('')}</tbody></table></div><p class="note">Average and best turn scores, lower is better. Turns from games that ended early count too.</p></div>`;
 }
+const adminLink = () => `<p class="foot"><button class="quiet" data-act="${S.admin ? 'signout' : 'signin'}">${S.admin ? 'Sign out of admin' : 'Admin sign-in'}</button></p>`;
 const shareView = () => `<section class="log"><h2>Friends and TV</h2><p class="sub">Anyone with the private link can see and add scores, so only send it to people you play with.</p>
   <div class="tools slim"><button data-act="share">Share the private link</button><button data-act="code">Get a code for the TV</button></div>
   ${S.code ? `<p class="code" role="status">${S.code}</p><p class="note">On the TV, open <b>${esc(location.host + location.pathname)}</b> and type this code within 10 minutes.</p>` : ''}${S.shareMsg ? `<p class="note" role="status">${esc(S.shareMsg)}</p>` : ''}</section>`;
@@ -280,6 +281,9 @@ function act(a, v) {
   if (a === 'unwatch') { S.watch = ''; keep(); return render(); }
   if (a === 'share') return share();
   if (a === 'code') return tvCode();
+  if (a === 'signin') { adminBox.querySelector('form').reset(); adminErr.textContent = ''; return adminBox.showModal(); }
+  if (a === 'signout') { store0.signOut().catch(() => {}); return setAdmin(false); }
+  if (['csv', 'backup', 'restore'].includes(a) && !S.admin) return;
   if (a === 'csv') return download('10-dice-games.csv', 'text/csv', '\ufeff' + toCsv(logGames, RES));
   if (a === 'backup') return download('10-dice-backup.json', 'application/json', JSON.stringify({names: Object.fromEntries(Object.keys(RES).map(k => [k, RES[k].name])), games: logGames}));
   if (a === 'restore') return document.getElementById('file').click();
@@ -325,6 +329,18 @@ leaveBox.addEventListener('close', () => {
   act(a);
 });
 
+// The password is checked by Firebase, and Firebase itself refuses loaded games from anyone else.
+const adminBox = document.getElementById('admin'), adminErr = document.getElementById('admin-err'), ADMIN_FLAG = KEEP + '-admin';
+function setAdmin(on) { S.admin = on; S.fileMsg = ''; try { on ? localStorage.setItem(ADMIN_FLAG, '1') : localStorage.removeItem(ADMIN_FLAG); } catch (err) {} render(); }
+adminBox.addEventListener('submit', async ev => {
+  if (ev.submitter?.value === 'cancel') return;
+  ev.preventDefault();
+  const go = adminBox.querySelector('.primary'), pass = document.getElementById('admin-pass');
+  go.disabled = true; adminErr.textContent = 'Checking…';
+  try { await store0.signIn(pass.value); pass.value = ''; adminBox.close(); setAdmin(true); } catch (err) { adminErr.textContent = err.message; pass.select(); }
+  go.disabled = false;
+});
+
 /* ---------- links, codes and files ---------- */
 const link = () => `${location.origin}${location.pathname}${location.search}#k=${key}`;
 async function join(text) {
@@ -359,7 +375,7 @@ document.getElementById('file').addEventListener('change', async ev => {
     const {games, names} = readFile(await f.text());
     const n = await store.restore(games, names);
     S.fileMsg = `${n} game${n === 1 ? '' : 's'} added${games.length > n ? `, ${games.length - n} already here` : ''}.`;
-  } catch (err) { S.fileMsg = `Nothing more was loaded: ${err.message}`; }
+  } catch (err) { S.fileMsg = /permission.denied/i.test(err.code + err.message) ? 'Firebase refused it. Sign out of admin, sign in again and retry.' : `Nothing more was loaded: ${err.message}`; }
   render();
 });
 
@@ -379,8 +395,11 @@ try {
 } catch (err) { key = (location.hash.match(/^#k=([A-Za-z0-9]{20,40})$/) || [])[1] || ''; device = device || Math.random().toString(36).slice(2, 14); }
 Object.values(saved.pending || {}).forEach(p => noteGame(p.game)); if (S.game) noteGame(S.game);
 const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
-const store0 = await openStore({env: ENV, emulator: local && new URLSearchParams(location.search).get('emu')});
+const store0 = await openStore({env: ENV, emulator: local && new URLSearchParams(location.search).get('emu'), authEmulator: local && new URLSearchParams(location.search).get('auth')});
 if (key) { store = store0.group(key, {device, saved, on: callbacks}); render(); store.start(); } else render();
+
+// Still signed in from last time? Look again, in case the password was changed.
+try { if (localStorage.getItem(ADMIN_FLAG)) store0.isAdmin().then(setAdmin, () => {}); } catch (err) {}
 
 // A phone that was asleep can sit on a dead line, so call again on waking. Also look for a newer version of the app.
 let away = 0;
