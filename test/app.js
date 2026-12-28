@@ -16,7 +16,7 @@ const RES = {
 // PENTAGON on the buttons, Pentagon in the small print.
 const small = k => esc(RES[k].name === RES[k].name.toUpperCase() ? RES[k].name.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()) : RES[k].name);
 const app = document.getElementById('app'), meta = document.getElementById('meta');
-let S = {game: null, watch: '', hist: [], names: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], e: {}, armed: ''};
+let S = {game: null, watch: '', hist: [], names: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], e: {}};
 let shown = '', dbState = 'connecting', online = false, logGames = [], logLoaded = false, store = null, key = '';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -130,7 +130,13 @@ function render() {
   document.body.classList.toggle('watching', !!S.watch); renderMeta();
   const html = !key ? linkView() : dbState === 'locked' ? linkView('That link or code isn’t one this Scorekeeper knows. Ask for a new one.') : (S.watch ? watchView() : S.game ? gameView(S.game, panelView()) : setupView()) + (S.watch ? '' : logView());
   // Leave the page alone when nothing changed, so a save arriving mid-tap can't swallow the tap.
-  if (html !== shown) app.innerHTML = shown = html;
+  if (html === shown) return;
+  const left = app.querySelector('.sheet .scroll')?.scrollLeft || 0;
+  app.innerHTML = shown = html;
+  // Redrawing resets sideways scrolling, so put it back and make sure the current player's column shows.
+  const box = app.querySelector('.sheet .scroll'), now = box && box.querySelector('th.now');
+  if (box) box.scrollLeft = left;
+  if (now) { const b = box.getBoundingClientRect(), n = now.getBoundingClientRect(); if (n.right > b.right) box.scrollLeft += n.right - b.right; else if (n.left < b.left) box.scrollLeft -= b.left - n.left; }
 }
 const linkView = (err = S.linkErr) => `<section class="setup"><h2>Open your group’s score pad</h2><p class="sub">Paste the private link you were sent, or type the 6-letter code from a phone that’s already in.</p>
   <div class="step"><label for="join">Link or code</label><input id="join" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -139,18 +145,18 @@ const linkView = (err = S.linkErr) => `<section class="setup"><h2>Open your grou
 // Unfinished games from the last 24 hours, on any phone.
 const resumable = () => logGames.filter(g => !['over', 'abandoned'].includes(g.status) && g.app === APP && Date.now() - new Date(g.startedAt) < 864e5).slice(0, 3);
 function watchView() {
-  const g = view(), bar = '<div class="tools slim"><button data-act="unwatch">Stop following</button></div>';
+  const g = view(), bar = '<div class="tools slim"><button data-act="unwatch">Stop watching</button></div>';
   if (!g) return `<section class="setup"><p class="empty">${logLoaded ? 'That game isn’t in the log.' : 'Loading the game…'}</p>${bar}</section>`;
   const t = g.turns[g.turns.length - 1];
   const last = t ? `<p class="last">Last turn: ${esc(g.players[t.p])}, ${small(t.result)}${t.gamble ? ' and the gamble' : ''}, <b>${fmt(effScore(g, g.turns.length - 1))}</b></p>` : '';
-  const head = {opening: ['Who goes first?', 'Rolling to see who starts'], rolloff: ['All-zero roll-off', 'Everyone rolls one die'], tiebreak: ['Tie for the win', 'The tied players roll one die each'], abandoned: ['Game abandoned', '']}[g.status];
+  const head = {opening: ['Who goes first?', 'Rolling to see who starts'], rolloff: ['All-zero roll-off', 'Everyone rolls one die'], tiebreak: ['Tie for the win', 'The tied players roll one die each'], abandoned: ['Game ended early', 'Nobody wins. The turns still count in the stats.']}[g.status];
   const next = resumable().find(x => x.id !== g.id && x.startedAt > g.startedAt);
-  const more = next && ['over', 'abandoned'].includes(g.status) ? `<div class="step"><button class="primary" data-act="watch" data-v="${esc(next.id)}">Follow the new game</button></div>` : '';
+  const more = next && ['over', 'abandoned'].includes(g.status) ? `<div class="step"><button class="primary" data-act="watch" data-v="${esc(next.id)}">Watch the new game</button></div>` : '';
   return gameView(g, (g.status === 'over' ? overHead(g) : head ? `<h2>${head[0]}</h2><p class="sub">${head[1]}</p>` : `<h2>${esc(g.players[g.turnIdx])}’s turn</h2><p class="sub">Round ${g.round} of ${ROUNDS}</p>`) + last + more + bar);
 }
 function setupView() {
   const ok = S.names.filter(n => n.trim()).length >= 3;
-  return `<section class="setup">${resumable().map(r => `<div class="panel" style="margin-bottom:20px"><h2>Game in progress</h2><p class="sub">Round ${r.round} · ${(r.players || []).map(esc).join(', ')}</p><div class="tools"><button class="primary" data-act="resume" data-v="${esc(r.id)}">Keep score here</button><button data-act="watch" data-v="${esc(r.id)}">Just follow along</button></div></div>`).join('')}<h2>Who's playing?</h2><p class="sub">3 or more players, listed clockwise around the table. You’ll roll for who goes first next.</p>
+  return `<section class="setup">${resumable().map(r => `<div class="panel" style="margin-bottom:20px"><h2>Game in progress</h2><p class="sub">Round ${r.round} · ${(r.players || []).map(esc).join(', ')}</p><div class="tools"><button class="primary" data-act="resume" data-v="${esc(r.id)}">Join and keep score</button><button data-act="watch" data-v="${esc(r.id)}">Just watch</button></div></div>`).join('')}<h2>Who's playing?</h2><p class="sub">3 or more players, listed clockwise around the table. You’ll roll for who goes first next.</p>
   ${S.names.map((n, i) => `<div class="seat"><i>${i + 1}</i><input id="seat-${i}" data-seat="${i}" value="${esc(n)}" maxlength="24" aria-label="Player ${i + 1} name"><span class="row" style="flex-wrap:nowrap;gap:4px"><button data-act="mv" data-v="${i}:-1" ${i ? '' : 'disabled'} aria-label="Move player ${i + 1} up">Up</button><button data-act="rm" data-v="${i}" ${S.names.length <= 3 ? 'disabled' : ''} aria-label="Remove player ${i + 1}">Remove</button></span></div>`).join('')}
   <div class="tools"><button data-act="add">Add player</button></div>
   <div class="step"><button class="primary" data-act="start" ${ok ? '' : 'disabled'}>Start: roll for who goes first</button></div>
@@ -175,11 +181,15 @@ function panelView() {
   const note = S.note ? `<p class="note bad">${esc(S.note)}</p>` : '';
   return note + turnPanel();
 }
+// A newer game someone else has started, offered on the end screen.
+const newer = g => { const n = resumable().find(x => x.id !== g.id && x.startedAt > g.startedAt); return n ? `<div class="step"><button class="primary" data-act="resume" data-v="${esc(n.id)}">Join the new game</button></div>` : ''; };
 function turnPanel() {
   const g = S.game;
+  if (g.status === 'abandoned') return `<h2>Game ended early</h2><p class="sub">Nobody wins this one. Its ${g.turns.length} turn${g.turns.length === 1 ? '' : 's'} still count in the stats.</p>${newer(g)}
+    <div class="tools"><button data-act="reopen">Reopen this game</button><button data-act="new">Back to start</button></div>`;
   if (g.status === 'opening') return openingPanel(g);
   if (g.status === 'over') {
-    return overHead(g) + `    <div class="tools"><button class="primary" data-act="again">Rematch, same players</button></div><p class="note">Same clockwise seating, new roll for who goes first.</p><div class="tools"><button data-act="new">New players</button>${S.hist.length ? '<button data-act="undo">Undo last entry</button>' : ''}</div>`;
+    return overHead(g) + newer(g) + `    <div class="tools"><button class="primary" data-act="again">Rematch, same players</button></div><p class="note">Same clockwise seating, new roll for who goes first.</p><div class="tools"><button data-act="new">New players</button>${S.hist.length ? '<button data-act="undo">Undo last entry</button>' : ''}</div>`;
   }
   if (g.status === 'rolloff') {
     return `<h2>All-zero roll-off</h2><p class="sub">Every player has scored exactly 0 in a row${g.pendingRoundEnd ? '' : ', across rounds'}. Each player rolls one die; re-roll ties. Who rolled highest?</p>
@@ -207,7 +217,7 @@ function turnPanel() {
 }
 const diceStep = label => `<div class="step"><span class="lab">${label}</span><div class="pad">${[1, 2, 3, 4, 5, 6].map(n => `<button data-act="d" data-v="${n}" aria-label="Add a ${n}">${die(n)}</button>`).join('')}</div>
   <div class="tray">${S.e.dice.map(n => die(n)).join('') || '<span class="note">Tap the dice above</span>'}${S.e.dice.length ? '<button data-act="dback">Remove last</button>' : ''}</div></div>`;
-const tools = () => `<div class="tools">${S.hist.length ? '<button data-act="undo">Undo last entry</button>' : ''}<button data-act="quit">${S.armed === 'quit' ? 'Tap again to abandon' : 'Abandon game'}</button></div>`;
+const tools = () => `<div class="tools">${S.hist.length ? '<button data-act="undo">Undo last entry</button>' : ''}<button data-act="quit">Leave game</button></div>`;
 
 function sheetView(g) {
   const z = zeroed(g), t = totals(g), b = bests(g), live = g.status === 'playing';
@@ -237,10 +247,26 @@ function logView() {
   h += `<p class="sub">${logGames.length} game${logGames.length === 1 ? '' : 's'} logged · ${done} finished · ${n} turns · average turn score ${avg}</p><div class="logs"><div><h3>How turns ended</h3><div style="margin-top:10px">`;
   h += rows.map(([l, c]) => `<div class="bar"><span>${l}</span><span class="t"><i style="width:${(100 * c / n).toFixed(1)}%"></i></span><span class="v">${(100 * c / n).toFixed(1)}%</span></div>`).join('');
   if (gam.length) h += `<p class="note">Gambles taken: ${gam.length}, paid off (negative) ${gam.filter(t => t.score < 0).length} times.</p>`;
-  h += `</div></div><div><h3>Recent games</h3><div class="scroll" style="margin-top:6px"><table><thead><tr><th>Started</th><th>Players</th><th>Winner</th><th>Ended by</th></tr></thead><tbody>`;
+  h += `</div></div>${playersView()}<div><h3>Recent games</h3><div class="scroll" style="margin-top:6px"><table><thead><tr><th>Started</th><th>Players</th><th>Winner</th><th>Ended by</th></tr></thead><tbody>`;
   h += logGames.slice(0, 8).map(g => { const pl = Array.isArray(g.players) ? g.players : []; const d = new Date(g.startedAt);
-    return `<tr><td>${isNaN(d) ? '' : esc(d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))}</td><td>${pl.length}</td><td>${g.winner != null && pl[g.winner] != null ? esc(pl[g.winner]) : '–'}</td><td>${esc({bushed: RES.bushed.name, cap: '100 cap', rounds: '10 rounds'}[g.endReason] || (g.status === 'abandoned' ? 'Abandoned' : 'In progress'))}</td></tr>`; }).join('');
+    return `<tr><td>${isNaN(d) ? '' : esc(d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))}</td><td>${pl.length}</td><td>${g.winner != null && pl[g.winner] != null ? esc(pl[g.winner]) : '–'}</td><td>${esc({bushed: RES.bushed.name, cap: '100 cap', rounds: '10 rounds'}[g.endReason] || (g.status === 'abandoned' ? 'Ended early' : 'In progress'))}</td></tr>`; }).join('');
   return h + '</tbody></table></div></div></div>' + files + '</section>';
+}
+// Every recorded turn counts, including turns from games that ended early. Names match whatever the capitals.
+function playersView() {
+  const by = new Map();
+  for (const g of logGames) {
+    const z = zeroed(g);
+    g.players.forEach((name, p) => {
+      const mine = g.turns.flatMap((t, i) => t.p === p ? [[t, effScore(g, i, z)]] : []); if (!mine.length) return;
+      const k = name.trim().toLowerCase(), r = by.get(k) || {name: name.trim(), games: 0, wins: 0, turns: 0, total: 0, best: Infinity}; by.set(k, r);
+      r.games++; r.turns += mine.length; r.total += sum(mine.map(m => m[1])); r.best = Math.min(r.best, ...mine.map(m => m[1]));
+      if (g.status === 'over' && g.winner === p) r.wins++;
+    });
+  }
+  const rows = [...by.values()].sort((a, b) => b.games - a.games || a.total / a.turns - b.total / b.turns);
+  return `<div class="wide"><h3>By player</h3><div class="scroll" style="margin-top:6px"><table><thead><tr><th>Player</th><th>Games</th><th>Wins</th><th>Turns</th><th>Avg</th><th>Best</th></tr></thead><tbody>${rows.map(r =>
+    `<tr><td>${esc(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td>${r.turns}</td><td>${fmt(+(r.total / r.turns).toFixed(1))}</td><td>${fmt(r.best)}</td></tr>`).join('')}</tbody></table></div><p class="note">Average and best turn scores, lower is better. Turns from games that ended early count too.</p></div>`;
 }
 const shareView = () => `<section class="log"><h2>Friends and TV</h2><p class="sub">Anyone with the private link can see and add scores, so only send it to people you play with.</p>
   <div class="tools slim"><button data-act="share">Share the private link</button><button data-act="code">Get a code for the TV</button></div>
@@ -249,7 +275,6 @@ const shareView = () => `<section class="log"><h2>Friends and TV</h2><p class="s
 /* ---------- events ---------- */
 function act(a, v) {
   const e = S.e, g = S.game;
-  if (a !== 'quit') S.armed = '';
   if (a === 'join') return join(document.getElementById('join').value);
   if (a === 'watch') { S.watch = v; keep(); render(); return scrollTo(0, 0); }
   if (a === 'unwatch') { S.watch = ''; keep(); return render(); }
@@ -267,7 +292,10 @@ function act(a, v) {
   if (a === 'openrec') return recordOpening();
   if (a === 'mv') { const [i, d] = String(v).split(':').map(Number), j = i + d; if (j >= 0 && j < S.names.length) [S.names[i], S.names[j]] = [S.names[j], S.names[i]]; return save(); }
   if (a === 'new') { S.game = null; S.hist = []; return save(); }
-  if (a === 'quit') { if (S.armed !== 'quit') { S.armed = 'quit'; return render(); } g.status = 'abandoned'; queue(g); S.game = null; S.hist = []; S.armed = ''; return save(); }
+  if (a === 'quit') return askLeave();
+  if (a === 'leave') { S.game = null; S.hist = []; S.e = {}; keep(); render(); return scrollTo(0, 0); }
+  if (a === 'end') { g.endedFrom = g.status; g.status = 'abandoned'; S.e = {}; return save(); }
+  if (a === 'reopen') { g.status = g.endedFrom || (g.opening && !g.opening.first ? 'opening' : 'playing'); delete g.endedFrom; return save(); }
   if (a === 'undo') { if (S.hist.length) { S.game = JSON.parse(S.hist.pop()); S.e = {}; } return save(); }
   if (a === 'res') { S.e = {result: v, phase: 'first', dice: []}; return render(); }
   if (a === 'phase') { e.phase = v; if (v === 'mid' && e.dice && e.dice.length > 4) e.dice.length = 4; return render(); }
@@ -286,6 +314,16 @@ document.addEventListener('input', ev => {
   if (t.dataset.rolls != null) S.e.rolls = t.value.replace(/\D/g, '').slice(0, 3);
 });
 document.addEventListener('change', ev => { if (ev.target.dataset.seat != null) keep(); });
+
+// Leaving is only about this phone. Ending is for everyone, so the pop-up says what each one does.
+const leaveBox = document.getElementById('leave');
+function askLeave() { leaveBox.dataset.game = S.game.id; leaveBox.returnValue = ''; leaveBox.showModal(); }
+leaveBox.addEventListener('close', () => {
+  const g = S.game, a = leaveBox.returnValue;
+  // Someone else may have finished or ended the game while the pop-up was open.
+  if (!g || g.id !== leaveBox.dataset.game || !['leave', 'end'].includes(a) || (a === 'end' && ['over', 'abandoned'].includes(g.status))) return;
+  act(a);
+});
 
 /* ---------- links, codes and files ---------- */
 const link = () => `${location.origin}${location.pathname}${location.search}#k=${key}`;
