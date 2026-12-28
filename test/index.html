@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-version="1.0">
+<head>
+<meta charset="utf-8">
+<title>10 Dice Scorekeeper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="10 Dice">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+<div class="strip" id="testing" hidden>Test version. Games here are for practice and stay out of the real log.</div>
+<div class="strip" id="update" hidden>A newer version is ready. <button id="reload">Load it</button></div>
+<header class="top"><h1>10 Dice Scorekeeper</h1><p id="meta"></p></header>
+<main id="app"><p class="empty">Loading…</p></main>
+<input type="file" id="file" accept=".json,.csv" hidden aria-label="Games file">
+<script type="module" src="app.js?v=1.0"></script>
+</body>
+</html>

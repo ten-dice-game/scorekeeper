@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "changes": [
+    {
+      "version": "1.0",
+      "notes": [
+        "First version on its own site. Same score pad and rules v0.8.",
+        "Anyone with the private link can follow a game live on another screen, including the TV.",
+        "Turns recorded without a signal wait on the phone and are sent later.",
+        "Download every turn for a spreadsheet."
+      ]
+    }
+  ]
+}
