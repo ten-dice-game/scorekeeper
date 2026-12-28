@@ -12,5 +12,5 @@ if (cmd === 'publish') {
   for (const c of info.changes) c.live ??= today;
   fs.writeFileSync('test/version.json', JSON.stringify(info, null, 2) + '\n');
   for (const f of fs.readdirSync('test')) fs.copyFileSync(`test/${f}`, f);
-  console.log(`${info.version} is now live. Commit, push and tag it v${info.version}.`);
+  console.log(`${info.version} is now live. Commit as "Publish Scorekeeper ${info.version}" and push.`);
 } else if (cmd !== 'stamp') throw new Error('Use: stamp or publish');

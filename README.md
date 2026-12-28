@@ -8,9 +8,9 @@
 1. Only edit files in `test/`. The files at the top level are the live app; never edit them by hand.
 2. Raise `version` in `test/version.json` and add an entry at the top of `changes`, in plain words.
 3. Run `node release.mjs stamp`, commit and push to `main`. The change is now on the test link only.
-4. When the owner has tried it and says "publish", run `node release.mjs publish`, commit, push, and tag the commit `v<version>`.
+4. When the owner has tried it and says "publish", run `node release.mjs publish`, commit as "Publish Scorekeeper <version>" and push.
 
-To go back, copy the top-level app files from the earlier tag and push.
+To go back, copy the top-level app files from the earlier "Publish Scorekeeper" commit and push.
 
 ## Files
 - `app.js` screens, `scoring.js` rules, `store.js` saving and live updates, `files.js` spreadsheet and backup files.
