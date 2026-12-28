@@ -8,7 +8,8 @@
         "A game stays joinable until someone ends it. Ending it now stops every phone, and it can be reopened.",
         "The current player's column has a solid red heading and always scrolls into view.",
         "New stats by player. Turns from games that ended early count there and in the odds."
-      ]
+      ],
+      "live": "2026-12-28"
     },
     {
       "version": "1.0",
@@ -17,7 +18,8 @@
         "Anyone with the private link can follow a game live on another screen, including the TV.",
         "Turns recorded without a signal wait on the phone and are sent later.",
         "Download every turn for a spreadsheet."
-      ]
+      ],
+      "live": "2026-12-28"
     }
   ]
 }

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-version="1.1">
+<head>
+<meta charset="utf-8">
+<title>10 Dice Scorekeeper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="10 Dice">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1.1">
+</head>
+<body>
+<div class="strip" id="testing" hidden>Test version. Games here are for practice and stay out of the real log.</div>
+<div class="strip" id="update" hidden>A newer version is ready. <button id="reload">Load it</button></div>
+<header class="top"><h1>10 Dice Scorekeeper</h1><p id="meta"></p></header>
+<main id="app"><p class="empty">Loading…</p></main>
+<dialog id="leave" aria-labelledby="leave-title">
+<form method="dialog">
+<h2 id="leave-title">Leave this game?</h2>
+<button class="primary" value="leave">Leave, keep the game open</button>
+<p class="note">Only this phone leaves. Anyone still in keeps scoring, and you can join again from the start screen for 24 hours after the game began.</p>
+<button value="end">End the game for everyone</button>
+<p class="note">Stops the game on every phone and nobody wins. The turns still count in the stats. Use this when the whole table is done.</p>
+<button value="stay">Stay in the game</button>
+</form>
+</dialog>
+<input type="file" id="file" accept=".json,.csv" hidden aria-label="Games file">
+<script type="module" src="app.js?v=1.1"></script>
+</body>
+</html>

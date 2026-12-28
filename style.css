@@ -1,0 +1,107 @@
+/* VOICE everyday game-night tool, quick to tap between rolls
+   IDEA a printed dice-game score pad: red header strip, ruled grid, totals at the foot
+   PICTURE the live score sheet itself, current cell lit; dice pads drawn with real pips
+   COLOUR white paper, charcoal ink, dice red as the one accent; night = same pad on charcoal
+   TYPE Barlow Condensed for headings and figures + Barlow for text
+   LAYOUT laptop: turn panel left, sheet right; phone: turn panel, then sheet, then the log */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#17181a,#f1efe9);--mute:light-dark(#5d5f64,#a9a8a3);--rule:light-dark(#e3e1dc,#2e2e33);--panel:light-dark(#f6f5f2,#1d1d21);--red:light-dark(#c8102e,#ff5465);--on-red:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+.top{background:var(--red);color:var(--on-red);padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 16px max(4vw,16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+.top h1{font-size:clamp(32px,5vw,44px);font-weight:700}
+.top p{margin:0;font-weight:500;opacity:.92}
+main{padding:20px max(4vw,16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left));max-width:1240px;margin:0 auto}
+.game{display:grid;gap:20px}
+@media(min-width:900px){.game{grid-template-columns:minmax(0,390px) minmax(0,1fr);align-items:start}.panel{position:sticky;top:16px}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px}
+.panel h2{font-size:30px;font-weight:700}
+.sub{color:var(--mute);margin:2px 0 14px}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--rule);background:var(--bg);min-height:44px;padding:8px 12px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:not-allowed}
+.res{text-align:left;display:flex;flex-direction:column;gap:2px}
+.res b{font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:700;line-height:1.1}
+.res span{font-size:13px;color:var(--mute)}
+.res.wide{grid-column:1/-1}
+.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:color-mix(in srgb,var(--red) 9%,var(--bg))}
+.primary{background:var(--red);color:var(--on-red);border-color:var(--red);font-weight:600;width:100%}
+.primary:hover{border-color:var(--red);filter:brightness(1.07)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.step{margin-top:16px}
+.step>label,.lab{display:block;font-weight:600;margin-bottom:6px}
+.seg button{flex:1}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad button{padding:4px;display:grid;place-items:center}
+.die{width:100%;max-width:40px;height:auto;display:block}
+.die rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.die circle{fill:var(--ink)}
+.die.hot rect{fill:var(--red);stroke:var(--red)}.die.hot circle{fill:#fff}
+.tray{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;align-items:center;margin-top:8px}
+.tray .die{width:36px}
+.preview{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--rule)}
+.fig-num{font-size:52px;font-weight:700;white-space:nowrap}
+.why{color:var(--mute);font-size:14px;text-align:right}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools button{flex:1;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;color:var(--mute);font-weight:500}
+thead th{font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:700;color:var(--ink);border-bottom:2px solid var(--ink)}
+thead th.now{background:var(--red);color:var(--on-red);border-radius:6px 6px 0 0}
+td .s{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:600}
+td small{display:block;font-size:12px;color:var(--mute);line-height:1.1}
+td.cur{background:color-mix(in srgb,var(--red) 10%,transparent);box-shadow:inset 0 0 0 2px var(--red)}
+td s{color:var(--mute);font-size:14px;margin-right:4px}
+tfoot td{border-bottom:0;border-top:2px solid var(--ink)}
+tfoot .s{font-size:28px}
+tr.best td{border-top:1px solid var(--rule)}
+.sheet h2,.log h2{font-size:26px;margin-bottom:8px}
+.setup{max-width:560px}
+.setup h2{font-size:34px;margin-bottom:4px}
+.seat{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.seat i{font-style:normal;color:var(--mute);text-align:right}
+.op{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center;margin-bottom:8px}.op label{font-weight:600}
+.winner{font-size:44px;font-weight:700;color:var(--red)}
+.stand{list-style:none;padding:0;margin:12px 0}
+.stand li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.log{margin-top:36px;padding-top:20px;border-top:2px solid var(--ink)}
+.logs{display:grid;gap:24px}
+@media(min-width:900px){.logs{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin-bottom:8px;font-size:15px}
+.bar .t{height:14px;background:var(--rule);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--red)}
+.bar .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px}.fig-num{font-size:44px}.bar{grid-template-columns:7.5em minmax(0,1fr) 4em}}
+.bad{color:var(--red)}
+.panel>.note.bad{margin:0 0 12px}
+.slim{max-width:560px}
+.last{margin:0 0 4px}
+.code{font:700 56px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.14em;margin:16px 0 0;user-select:all}
+.strip{background:var(--ink);color:var(--bg);padding:8px max(4vw,16px);font-weight:600;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.strip[hidden]{display:none}
+.strip button{color:var(--ink);min-height:36px}
+/* Following along on a TV: readable from the couch, whole sheet on one screen */
+@media(min-width:1600px){
+  .watching main{max-width:none;padding-top:28px}
+  .watching .game{grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:40px}
+  .watching .panel h2{font-size:52px}.watching .sub,.watching .last,.watching .stand{font-size:26px}
+  .watching .winner{font-size:72px}
+  .watching th,.watching td{padding:4px 16px;font-size:22px}
+  .watching thead th{font-size:34px}.watching td .s{font-size:32px}.watching tfoot .s{font-size:44px}.watching td small{font-size:16px}
+}
+.wide{grid-column:1/-1}
+dialog{border:1px solid var(--rule);border-radius:14px;background:var(--bg);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog h2{font-size:30px;margin-bottom:14px}
+dialog button{width:100%;font-weight:600}
+dialog .note{margin:6px 0 18px}
+@media(max-width:600px){.wide thead th{font-size:17px}}
