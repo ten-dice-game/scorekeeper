@@ -1,6 +1,14 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "changes": [
+    {
+      "version": "1.2",
+      "notes": [
+        "Downloading, backing up and loading games now need the admin password.",
+        "Only an admin can add old games or change ones that started more than 3 days ago."
+      ],
+      "live": "2026-12-29"
+    },
     {
       "version": "1.1",
       "notes": [

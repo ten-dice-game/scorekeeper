@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-version="1.1">
+<html lang="en" data-version="1.2">
 <head>
 <meta charset="utf-8">
 <title>10 Dice Scorekeeper</title>
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.1">
+<link rel="stylesheet" href="style.css?v=1.2">
 </head>
 <body>
 <div class="strip" id="testing" hidden>Test version. Games here are for practice and stay out of the real log.</div>
@@ -31,7 +31,19 @@
 <button value="stay">Stay in the game</button>
 </form>
 </dialog>
+<dialog id="admin" aria-labelledby="admin-title">
+<form method="dialog">
+<h2 id="admin-title">Admin sign-in</h2>
+<p class="note">For downloading, backing up and loading games. You don’t need it to keep score.</p>
+<input type="text" name="username" autocomplete="username" value="10 Dice admin" hidden>
+<label for="admin-pass">Password</label>
+<input type="password" id="admin-pass" autocomplete="current-password" required>
+<p class="note" id="admin-err" role="status"></p>
+<button class="primary" value="ok">Sign in</button>
+<button value="cancel" formnovalidate>Cancel</button>
+</form>
+</dialog>
 <input type="file" id="file" accept=".json,.csv" hidden aria-label="Games file">
-<script type="module" src="app.js?v=1.1"></script>
+<script type="module" src="app.js?v=1.2"></script>
 </body>
 </html>
