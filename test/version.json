@@ -1,6 +1,14 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "changes": [
+    {
+      "version": "1.4",
+      "notes": [
+        "New theme switch at the top of every page: Original (your own names, navy and red) or Generic (plain names, green felt and gold).",
+        "The whole Scorekeeper now looks like the game: dark room, the score sheet on the table, cream dice and the same lettering. The old white look is gone.",
+        "Each phone, computer or TV remembers its own theme, and switching never touches a game or its scores."
+      ]
+    },
     {
       "version": "1.3",
       "notes": [

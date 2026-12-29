@@ -1,25 +1,28 @@
 <!DOCTYPE html>
-<html lang="en" data-version="1.3">
+<html lang="en" data-version="1.4" data-theme="original">
 <head>
 <meta charset="utf-8">
 <title>10 Dice Scorekeeper</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#14213d">
+<script>try { if (localStorage.getItem('tendice-sk-theme') === 'generic') document.documentElement.dataset.theme = 'generic'; } catch (e) {}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="10 Dice">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1.3">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=1.3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1.4">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=1.4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.3">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1.4">
 </head>
 <body>
 <div class="strip" id="testing" hidden>Test version. Games here are for practice and stay out of the real log.</div>
 <div class="strip" id="update" hidden>A newer version is ready. <button id="reload">Load it</button></div>
-<header class="top"><h1>10 Dice Scorekeeper</h1><p id="meta"></p></header>
+<header class="top"><h1><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="9"/><circle cx="13" cy="13" r="3.4"/><circle cx="27" cy="13" r="3.4"/><circle cx="20" cy="20" r="3.4"/><circle cx="13" cy="27" r="3.4"/><circle cx="27" cy="27" r="3.4"/></svg>10 Dice Scorekeeper</h1>
+<div class="theme"><span id="theme-label">Theme</span><div class="seg" id="theme" role="group" aria-labelledby="theme-label"><button data-act="theme" data-v="original">Original</button><button data-act="theme" data-v="generic">Generic</button></div></div>
+<p id="meta"></p></header>
 <main id="app"><p class="empty">Loading…</p></main>
 <dialog id="leave" aria-labelledby="leave-title">
 <form method="dialog">
@@ -44,6 +47,6 @@
 </form>
 </dialog>
 <input type="file" id="file" accept=".json,.csv" hidden aria-label="Games file">
-<script type="module" src="app.js?v=1.3"></script>
+<script type="module" src="app.js?v=1.4"></script>
 </body>
 </html>

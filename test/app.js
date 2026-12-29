@@ -5,7 +5,10 @@ const [{RULES, APP, ROUNDS, CAP, sum, zeroed, effScore, totals, bests, standings
 // The test link keeps its own games, so nothing tried there can touch the real log.
 const ENV = /\/test\/[^/]*$/.test(location.pathname) ? 'test' : 'live';
 document.getElementById('testing').hidden = ENV !== 'test';
-// Generic names on this public page. A group's own names come from its private data.
+// Two themes, the same as the game's two versions: Original (the group's names, navy and red) and Generic (plain names, green felt).
+// Each phone or TV picks its own; the page's first script applies the saved choice before anything is drawn.
+const root = document.documentElement, THEMES = {original: '#14213d', generic: '#1f4d3a'};
+// Plain names on this public page. A group's own names come from its private data and show in the Original theme.
 const RES = {
   pentagon: {name: 'Full Set', hint: '0 · first roll'},
   f93: {name: 'Five Stack', hint: '0, or gamble in 5s/6s'},
@@ -13,6 +16,8 @@ const RES = {
   fill: {name: 'Leftovers', hint: 'Sum of the 4 extras'},
   bushed: {name: 'Jackpot', hint: 'Instant win, scores nothing'}
 };
+const PLAIN = Object.fromEntries(Object.keys(RES).map(k => [k, RES[k].name])), OWN = {...PLAIN};
+const setNames = () => { for (const k in RES) RES[k].name = (root.dataset.theme === 'generic' ? PLAIN : OWN)[k]; };
 // PENTAGON on the buttons, Pentagon in the small print.
 const small = k => esc(RES[k].name === RES[k].name.toUpperCase() ? RES[k].name.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()) : RES[k].name);
 const app = document.getElementById('app'), meta = document.getElementById('meta');
@@ -95,7 +100,7 @@ function adopt(g, note) {
   S.note = note || '';
 }
 const typing = () => { const f = document.activeElement; return f && f.tagName === 'INPUT' && app.contains(f); };
-const relabel = n => { for (const k in RES) if (typeof n[k] === 'string' && n[k]) RES[k].name = n[k].slice(0, 30); };
+const relabel = n => { for (const k in RES) if (typeof n[k] === 'string' && n[k]) OWN[k] = n[k].slice(0, 30); setNames(); };
 const callbacks = {
   keep,
   names(n) { if (n) { S.labels = n; keep(); relabel(n); } refresh(); },
@@ -167,7 +172,7 @@ function openingPanel(g) {
   const o = g.opening, k = o.dice, names = o.live.map(p => esc(g.clockwise[p]));
   let h = `<h2>Who goes first?</h2><p class="sub">${k === 1 ? 'Everyone rolls one die.' : `Tie! ${names.join(' and ')} roll ${k} dice each.`} Enter each ${k === 1 ? 'roll' : 'total'}. Highest goes first, then play goes clockwise: ${g.clockwise.map(esc).join(', ')}.</p>`;
   h += o.live.map(p => `<div class="op"><label for="op-${p}">${esc(g.clockwise[p])}</label><input id="op-${p}" inputmode="numeric" maxlength="2" placeholder="${k}–${6 * k}"></div>`).join('');
-  if (S.openErr) h += `<p class="note" style="color:var(--red)">${esc(S.openErr)}</p>`;
+  if (S.openErr) h += `<p class="note" style="color:var(--pop)">${esc(S.openErr)}</p>`;
   h += `<div class="step"><button class="primary" data-act="openrec">Record ${k === 1 ? 'rolls' : 'tie-break'}</button></div>`;
   if (o.rounds.length) h += `<p class="note">${o.rounds.map(r => `${r.dice} ${r.dice === 1 ? 'die' : 'dice'}: ${r.rolls.map(x => `${esc(x.name)} ${x.t}`).join(', ')}`).join(' · ')}</p>`;
   return h + tools();
@@ -211,7 +216,7 @@ function turnPanel() {
   }
   if (e.result === 'fill') h += diceStep('What are your 4 extras?');
   if (e.result === 'fill' || ((e.result === 'f93' || e.result === 'twin') && e.phase === 'mid')) h += `<div class="step"><label for="rolls">Single-die rolls this turn <span class="sub">(optional, for the stats)</span></label><input id="rolls" data-rolls inputmode="numeric" value="${esc(e.rolls || '')}" placeholder="e.g. 5"></div>`;
-  h += `<div class="preview"><span class="fig-num">${r ? fmt(r.score) : '–'}</span><span class="why">${r ? esc(r.why) : 'Pick how the turn ended'}</span></div>`;
+  h += `<div class="preview"><span class="fig-num${r ? r.score > 0 ? ' against' : ' good' : ''}">${r ? fmt(r.score) : '–'}</span><span class="why">${r ? esc(r.why) : 'Pick how the turn ended'}</span></div>`;
   h += `<button class="primary" data-act="rec" ${r ? '' : 'disabled'}>Record ${esc(g.players[g.turnIdx])}'s turn</button>` + tools();
   return h;
 }
@@ -273,9 +278,27 @@ const shareView = () => `<section class="log"><h2>Friends and TV</h2><p class="s
   <div class="tools slim"><button data-act="share">Share the private link</button><button data-act="code">Get a code for the TV</button></div>
   ${S.code ? `<p class="code" role="status">${S.code}</p><p class="note">On the TV, open <b>${esc(location.host + location.pathname)}</b> and type this code within 10 minutes.</p>` : ''}${S.shareMsg ? `<p class="note" role="status">${esc(S.shareMsg)}</p>` : ''}</section>`;
 
+/* ---------- theme ---------- */
+function paintTheme() {
+  const t = root.dataset.theme;
+  document.querySelectorAll('#theme button').forEach(b => { const on = b.dataset.v === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelector('meta[name=theme-color]').content = THEMES[t];
+  setNames();
+}
+function setTheme(t) {
+  if (!Object.hasOwn(THEMES, t)) return;
+  root.dataset.theme = t; try { localStorage.setItem('tendice-sk-theme', t); } catch (err) {}
+  paintTheme();
+  // The names change, so the page is redrawn. Anything half typed goes back where it was.
+  const typed = [...app.querySelectorAll('input[id]')].map(i => [i.id, i.value]);
+  render();
+  for (const [id, v] of typed) { const i = document.getElementById(id); if (i) i.value = v; }
+}
+
 /* ---------- events ---------- */
 function act(a, v) {
   const e = S.e, g = S.game;
+  if (a === 'theme') return setTheme(v);
   if (a === 'join') return join(document.getElementById('join').value);
   if (a === 'watch') { S.watch = v; keep(); render(); return scrollTo(0, 0); }
   if (a === 'unwatch') { S.watch = ''; keep(); return render(); }
@@ -284,8 +307,8 @@ function act(a, v) {
   if (a === 'signin') { adminBox.querySelector('form').reset(); adminErr.textContent = ''; return adminBox.showModal(); }
   if (a === 'signout') { store0.signOut().catch(() => {}); return setAdmin(false); }
   if (['csv', 'backup', 'restore'].includes(a) && !S.admin) return;
-  if (a === 'csv') return download('10-dice-games.csv', 'text/csv', '\ufeff' + toCsv(logGames, RES));
-  if (a === 'backup') return download('10-dice-backup.json', 'application/json', JSON.stringify({names: Object.fromEntries(Object.keys(RES).map(k => [k, RES[k].name])), games: logGames}));
+  if (a === 'csv') return download('10-dice-games.csv', 'text/csv', '\ufeff' + toCsv(logGames, Object.fromEntries(Object.keys(OWN).map(k => [k, {name: OWN[k]}]))));
+  if (a === 'backup') return download('10-dice-backup.json', 'application/json', JSON.stringify({names: OWN, games: logGames}));
   if (a === 'restore') return document.getElementById('file').click();
   S.note = '';
   if (a === 'resume') { const r = logGames.find(x => x.id === v); if (r) { S.game = JSON.parse(JSON.stringify(r)); S.hist = []; S.e = {}; if (!store.pending[v]) store.base[v] = store.seen[v] || 0; } keep(); return render(); }
@@ -380,6 +403,7 @@ document.getElementById('file').addEventListener('change', async ev => {
 });
 
 /* ---------- boot ---------- */
+paintTheme();
 let hadNames = false, saved = {};
 try {
   saved = JSON.parse(localStorage.getItem(KEEP) || 'null') || {};
