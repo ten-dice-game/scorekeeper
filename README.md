@@ -21,3 +21,6 @@ Downloads, backups and loading games need the admin account (`ADMIN` in `test/co
 
 This repository is public. Never commit group keys, private links, players' names or saved games.
 The test version keeps its own separate games. Saved result codes (`pentagon`, `f93`, `twin`, `fill`, `bushed`) never change.
+
+## Preview of new features
+Branch `features` holds work that isn't in the test version yet. Its preview is `next/` on `main`: raise `preview.json`, then on that branch run `node preview.mjs <checkout of main>/next` and push only `next/`. It shares the test version's games. Never edit `next/` by hand, and don't merge `features` before the owner says so.

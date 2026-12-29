@@ -1,0 +1,12 @@
+{
+  "version": "1.5.1",
+  "changes": [
+    {
+      "version": "1.5.1",
+      "notes": [
+        "Pick each person's online player when you set up a game. The game then counts in their stats in the online game, in one total.",
+        "Change who played afterwards from the game log. Past games can be linked by name after signing in as admin."
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 // The database only accepts the next number, so two phones can never silently overwrite each other.
 import { firebaseConfig, ADMIN } from './config.js';
 
-const FB = new URL(/\/test\/[^/]*$/.test(new URL(import.meta.url).pathname) ? '../vendor/firebase-13.5.1/' : './vendor/firebase-13.5.1/', import.meta.url).href;
+const FB = new URL(/\/(test|next)\/[^/]*$/.test(new URL(import.meta.url).pathname) ? '../vendor/firebase-13.5.1/' : './vendor/firebase-13.5.1/', import.meta.url).href;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const uniq = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 const denied = e => /permission.denied/i.test(`${e && e.code} ${e && e.message}`);
@@ -39,6 +39,38 @@ export async function openStore({ env, emulator, authEmulator }) {
       const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => LETTERS[n % LETTERS.length]).join('');
       await F.set(at(`codes/${code}`), { key, at: F.serverTimestamp() });
       return code;
+    },
+    // The online game, seen from here: its players, so a seat can be linked to one, and a place to copy linked games to.
+    // This phone shows the group key once. That lets it read the names, and copy games exactly as they are saved here.
+    async game(side, key) {
+      const own = initializeApp(app.options, 'scorekeeper-players'); // its own sign-in, apart from the admin's
+      const A = await import(FB + 'firebase-auth.js'), a = A.initializeAuth(own, { persistence: A.browserLocalPersistence });
+      if (authEmulator) A.connectAuthEmulator(a, `http://127.0.0.1:${authEmulator}`, { disableWarnings: true });
+      await a.authStateReady(); if (!a.currentUser) await A.signInAnonymously(a);
+      const d = F.getDatabase(own), ref = p => F.ref(d, `play/${side}/${p}`);
+      // Only connected while it's doing something, so it doesn't take up a second connection.
+      const briefly = async fn => { F.goOnline(d); try { return await fn(); } catch (e) { if (denied(e)) return null; throw e; } finally { F.goOffline(d); } };
+      return {
+        // null if the online game doesn't allow this (yet).
+        players: () => briefly(async () => {
+          await F.set(ref(`pad/${a.currentUser.uid}`), { key, at: F.serverTimestamp() });
+          const [people, profiles, old, links] = await Promise.all(['people', 'profiles', 'old', 'links'].map(async p => (await F.get(ref(p))).val() || {})), list = [];
+          for (const [u, p] of Object.entries(people)) list.push({ id: 'u-' + u, name: p.name, kind: 'Google' });
+          // Someone who moved from an old or guest name to Google is listed once, as the Google player.
+          for (const [id, p] of Object.entries(old)) if (!links[id]) list.push({ id, name: p.name, kind: 'old account' });
+          for (const [pid, p] of Object.entries(profiles)) if (!links['p-' + pid]) list.push({ id: 'p-' + pid, name: p.name, kind: 'guest' });
+          return { list: list.filter(p => p.name).sort((x, y) => x.name.localeCompare(y.name)), links };
+        }),
+        // Returns the ids that arrived. One that changed in the meantime is refused, and goes along next time.
+        copy: ids => briefly(async () => {
+          const ok = [];
+          for (const id of ids) {
+            const r = (await F.get(at(`groups/${key}/games/${id}`))).val(); if (!r) continue;
+            try { await F.set(ref(`tabletop/${id}`), { v: r.v, data: r.data }); ok.push([id, r.v]); } catch (e) { if (!denied(e)) throw e; }
+          }
+          return ok;
+        })
+      };
     },
     redial() { F.goOffline(db); F.goOnline(db); },
     group: (key, opts) => new Group(F, db, p => at(`groups/${key}/${p}`), opts)

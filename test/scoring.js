@@ -12,6 +12,16 @@ function standings(g) {
   const bw = g.endReason === 'bushed' ? g.winner : -1; // the 'bushed' player wins outright
   return g.players.map((p, i) => ({i, name: p, total: t[i], best: b[i] ?? Infinity})).sort((a, c) => (c.i === bw) - (a.i === bw) || a.total - c.total || a.best - c.best);
 }
+// Which online player each person in the game is, in the order of g.players, or null. g.ids follows the seats around the
+// table (g.clockwise), which is fixed before the opening roll decides who starts. The online game has its own copy of this.
+function playerIds(g) {
+  const n = g.players.length, ids = Array.isArray(g.ids) ? g.ids : [], rounds = (g.opening && g.opening.rounds) || [];
+  let w = 0;
+  if (Array.isArray(g.clockwise) && g.status !== 'opening' && rounds.length) { const r = rounds[rounds.length - 1].rolls; w = r.reduce((a, x) => x.t > a.t ? x : a).p; }
+  return g.players.map((_, i) => ids[(i + w) % n] || null);
+}
+// The same people, listed the way g.ids is.
+const seatNames = g => Array.isArray(g.clockwise) ? g.clockwise : g.players;
 function entryScore(e) {
   if (!e.result) return null;
   if (e.result === 'bushed') return {score: 0, why: 'Instant win · the turn scores nothing'};
@@ -42,4 +52,4 @@ function zeroStreak(g) {
   let n = 0; for (let i = g.turns.length - 1; i >= from && g.turns[i].score === 0; i--) n++;
   return n;
 }
-export { hasMult, sum, zeroed, effScore, totals, bests, standings, entryScore, finish, nextRound, zeroStreak };
+export { playerIds, seatNames, hasMult, sum, zeroed, effScore, totals, bests, standings, entryScore, finish, nextRound, zeroStreak };

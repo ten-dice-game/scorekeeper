@@ -127,3 +127,12 @@ dialog .note{margin:6px 0 18px}
 .files{margin-top:28px}
 .foot{margin:24px 0 0}
 .quiet{border:0;background:none;padding:0;color:var(--mute);font-size:14px;text-decoration:underline}
+
+/* ---------- online players ---------- */
+label.link{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:500;margin:0 0 10px}
+.seat label.link{grid-column:2/-1;justify-content:flex-start;color:var(--mute);margin:-2px 0 6px}
+label.link .sub{margin:0 auto 0 0;font-size:14px}
+label.link select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;min-height:40px;padding:4px 8px;max-width:60%;min-width:0}
+#link{max-height:calc(100dvh - 32px);overflow:auto}
+#link button{margin-top:8px}
+.files+.tools button{flex:1 1 40%}
